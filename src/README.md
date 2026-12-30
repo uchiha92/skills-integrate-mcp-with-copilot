@@ -5,7 +5,9 @@ A super simple FastAPI application that allows students to view and sign up for 
 ## Features
 
 - View all available extracurricular activities
-- Sign up for activities
+- Administrator-only activity registration and unregistration
+- Confirmation before unregistering a student
+- Server-side audit logging for activity changes
 
 ## Getting Started
 
@@ -15,22 +17,42 @@ A super simple FastAPI application that allows students to view and sign up for 
    pip install fastapi uvicorn
    ```
 
-2. Run the application:
+2. Configure administrator credentials in the environment:
+
+   ```
+   export ADMIN_USERNAME=teacher
+   export ADMIN_PASSWORD='use-a-strong-secret'
+   ```
+
+   Do not commit credentials to the repository. Configure these variables in
+   the deployment environment and serve the application over HTTPS outside
+   local development.
+
+   In the browser, expand **Administrator access** to provide these credentials
+   for activity changes. They are held only in page memory and can be cleared
+   with **Sign Out**.
+
+3. Run the application:
 
    ```
    python app.py
    ```
 
-3. Open your browser and go to:
+4. Open your browser and go to:
    - API documentation: http://localhost:8000/docs
    - Alternative documentation: http://localhost:8000/redoc
 
 ## API Endpoints
 
-| Method | Endpoint                                                          | Description                                                         |
-| ------ | ----------------------------------------------------------------- | ------------------------------------------------------------------- |
-| GET    | `/activities`                                                     | Get all activities with their details and current participant count |
-| POST   | `/activities/{activity_name}/signup?email=student@mergington.edu` | Sign up for an activity                                             |
+| Method | Endpoint                                                             | Description                                                         |
+| ------ | -------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| GET    | `/activities`                                                        | Get all activities with their details and current participant count |
+| POST   | `/activities/{activity_name}/signup?email=student@mergington.edu`    | Register a student (administrator authentication required)          |
+| DELETE | `/activities/{activity_name}/unregister?email=student@mergington.edu` | Unregister a student (administrator authentication required)        |
+
+Mutation requests use HTTP Basic authentication with `ADMIN_USERNAME` and
+`ADMIN_PASSWORD`. Successful registrations and unregistrations are recorded in
+the application server log with the authenticated actor and timestamp.
 
 ## Data Model
 

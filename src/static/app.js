@@ -3,6 +3,36 @@ document.addEventListener("DOMContentLoaded", () => {
   const activitySelect = document.getElementById("activity");
   const signupForm = document.getElementById("signup-form");
   const messageDiv = document.getElementById("message");
+  const adminCredentialsForm = document.getElementById("admin-credentials-form");
+  const adminAuthStatus = document.getElementById("admin-auth-status");
+  let adminAuthorization = null;
+
+  function encodeBasicCredentials(username, password) {
+    const bytes = new TextEncoder().encode(`${username}:${password}`);
+    let binary = "";
+    bytes.forEach((byte) => {
+      binary += String.fromCharCode(byte);
+    });
+    return `Basic ${btoa(binary)}`;
+  }
+
+  adminCredentialsForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const username = document.getElementById("admin-username").value;
+    const password = document.getElementById("admin-password").value;
+    adminAuthorization = encodeBasicCredentials(username, password);
+    adminCredentialsForm.reset();
+    adminAuthStatus.textContent =
+      "Credentials will be checked when you make an activity change.";
+  });
+
+  document
+    .getElementById("clear-admin-credentials")
+    .addEventListener("click", () => {
+      adminAuthorization = null;
+      adminCredentialsForm.reset();
+      adminAuthStatus.textContent = "Administrator credentials cleared.";
+    });
 
   // Function to fetch activities from API
   async function fetchActivities() {
@@ -73,6 +103,10 @@ document.addEventListener("DOMContentLoaded", () => {
     const activity = button.getAttribute("data-activity");
     const email = button.getAttribute("data-email");
 
+    if (!window.confirm(`Unregister ${email} from ${activity}?`)) {
+      return;
+    }
+
     try {
       const response = await fetch(
         `/activities/${encodeURIComponent(
@@ -80,6 +114,9 @@ document.addEventListener("DOMContentLoaded", () => {
         )}/unregister?email=${encodeURIComponent(email)}`,
         {
           method: "DELETE",
+          headers: adminAuthorization
+            ? { Authorization: adminAuthorization }
+            : {},
         }
       );
 
@@ -124,6 +161,9 @@ document.addEventListener("DOMContentLoaded", () => {
         )}/signup?email=${encodeURIComponent(email)}`,
         {
           method: "POST",
+          headers: adminAuthorization
+            ? { Authorization: adminAuthorization }
+            : {},
         }
       );
 
